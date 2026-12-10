@@ -384,6 +384,7 @@ def estado_da_janela(janela, com_arquivos: bool = True) -> dict:
         "cores": [nome for nome, (chip, _rgb) in janela._chips_cor.items() if chip.isChecked()],
         # Tom de cada tinta marcada: uma tinta criada noutro computador volta junto.
         "cores_rgb": {nome: list(rgb) for nome, (chip, rgb) in janela._chips_cor.items() if chip.isChecked()},
+        "observacao": janela.campo_observacao.toPlainText(),
         "faca": {
             "editada": canvas.faca_editada,
             "linhas": [_linha(l) for l in canvas.linhas_faca()] if canvas.faca_editada else [],
@@ -626,6 +627,9 @@ def aplicar_na_janela(janela, dados: dict) -> list[str]:
         chip.setChecked(nome in ativas)
         chip.blockSignals(False)
         janela._repintar_chip_cor(chip, _rgb, nome in ativas)
+    janela.campo_observacao.blockSignals(True)  # o _recalcular logo abaixo leva o texto
+    janela.campo_observacao.setPlainText(str(dados.get("observacao", "")))  # projeto antigo: sem
+    janela.campo_observacao.blockSignals(False)
     janela._recalcular()
 
     # Faca.

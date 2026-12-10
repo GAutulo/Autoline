@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QMenu,
     QMenuBar,
     QMessageBox,
+    QPlainTextEdit,
     QPushButton,
     QScrollArea,
     QSizePolicy,
@@ -335,6 +336,19 @@ class JanelaPrincipal(QMainWindow):
         self._montar_chips_cores()
         self._chips_cor["Preto"][0].setChecked(True)
         vbox.addWidget(grupo_cores)
+
+        # Recado pra produção ("ABA MAIOR PARA BAIXO"): sai em vermelho no
+        # topo do JPG/PDF/SVG, acima da legenda. Vazio = não sai nada.
+        grupo_obs = QGroupBox("Observação")
+        vbox_obs = QVBoxLayout(grupo_obs)
+        self.campo_observacao = QPlainTextEdit()
+        self.campo_observacao.setObjectName("campoObservacao")
+        self.campo_observacao.setPlaceholderText("Sai em vermelho no topo do JPG, PDF e SVG")
+        self.campo_observacao.setTabChangesFocus(True)
+        self.campo_observacao.setFixedHeight(self.campo_observacao.fontMetrics().lineSpacing() * 3 + 16)
+        self.campo_observacao.textChanged.connect(self._ao_mudar_observacao)
+        vbox_obs.addWidget(self.campo_observacao)
+        vbox.addWidget(grupo_obs)
 
         vbox.addStretch(1)
         return painel
@@ -688,6 +702,15 @@ class JanelaPrincipal(QMainWindow):
         if hasattr(self, "_paleta_cores"):
             self._paleta_cores.definir_cores(cores)
 
+    def _ao_mudar_observacao(self) -> None:
+        # Só o arquivo exportado muda: não precisa recalcular a faca a cada
+        # letra, basta o layout atual levar o texto novo.
+        layout = self.canvas.layout_atual if hasattr(self, "canvas") else None
+        if layout is not None:
+            layout.observacao = self.campo_observacao.toPlainText().strip()
+        if hasattr(self, "_timer_titulo"):
+            self._timer_titulo.start()  # projeto alterado
+
     def _ao_alternar_cor(self, _marcado: bool = False) -> None:
         if hasattr(self, "canvas") and hasattr(self, "linha_riscador"):  # já montada
             self._recalcular()
@@ -834,6 +857,7 @@ class JanelaPrincipal(QMainWindow):
             riscador_parte_4=ris[3],
             riscador_parte_5=ris[4],
             cores_legenda=cores,
+            observacao=self.campo_observacao.toPlainText(),
             faixas_recuadas=tuple(i for i, c in enumerate(self.checks_faixa_recuada, start=1) if c.isChecked()),
             furos=self._furos_cinta(),
             faixas_zeradas=tuple(self.linha_riscador.zerados()),

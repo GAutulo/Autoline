@@ -172,6 +172,9 @@ class MedidasCaixa:
 
     # ── Legenda de cores de impressão ────────────────────────────────
     cores_legenda: list[CorImpressao] = field(default_factory=list)
+    # Observação pra produção ("ABA MAIOR PARA BAIXO"): sai em vermelho no
+    # topo do arquivo exportado. Vazia = não sai nada.
+    observacao: str = ""
 
     # ── Cinta ─────────────────────────────────────────────────────────
     # Faixas do riscador (1 = a de cima) que entram `impressora_largura_1`
@@ -192,6 +195,7 @@ class LayoutCaixa:
 
     linhas: list[LinhaDesenho] = field(default_factory=list)
     cores_legenda: list[CorImpressao] = field(default_factory=list)
+    observacao: str = ""  # ver `MedidasCaixa.observacao`
     largura_total: float = 0.0
     altura_total: float = 0.0
     descricao: str = ""

@@ -310,3 +310,15 @@ def test_foto_de_desfazer_volta_qualquer_objeto(tmp_path):
     j.canvas.cena.render(p)
     p.end()
     j.close()
+
+
+def test_observacao_volta_com_o_projeto(tmp_path):
+    j = JanelaPrincipal()
+    j.campo_observacao.setPlainText("ABA MAIOR PARA BAIXO")
+    destino = projeto_arquivo.salvar(j, tmp_path / "obs")
+    j.close()
+    k = JanelaPrincipal()
+    projeto_arquivo.aplicar_na_janela(k, projeto_arquivo.ler(destino))
+    assert k.campo_observacao.toPlainText() == "ABA MAIOR PARA BAIXO"
+    assert k.canvas.layout_atual.observacao == "ABA MAIOR PARA BAIXO"
+    k.close()

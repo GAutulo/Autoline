@@ -194,9 +194,65 @@ class _LegendaExportacao:
             self._scene.removeItem(item)
 
 
+# Observação: vermelho de tinta (não o 255,0,0 de tela) e 3× a altura da
+# legenda — é recado pra produção, tem que ser a primeira coisa que se lê.
+_COR_OBSERVACAO = QColor(237, 28, 36)
+_FATOR_ALTURA_OBSERVACAO = 3.0
+
+
+class _ObservacaoExportacao:
+    """A observação do trabalho ("ABA MAIOR PARA BAIXO"), em vermelho,
+    centralizada sobre a chapa e ACIMA de tudo (cotas e legenda). Como a
+    legenda: itens de cena só durante a exportação, texto como contorno
+    (ver `_LegendaExportacao._adicionar_texto`) e fonte grande encolhida
+    por `setScale` (ver `_fonte_e_escala_legenda`)."""
+
+    def __init__(self, scene: QGraphicsScene, texto: str, rect_desenho: QRectF, topo: float) -> None:
+        self._scene = scene
+        self._itens: list = []
+        linhas = [l.strip() for l in texto.strip().splitlines()]
+        linhas = [l for l in linhas if l]
+        if not linhas:
+            return
+        fonte, escala = _fonte_e_escala_legenda()
+        escala *= _FATOR_ALTURA_OBSERVACAO
+        metrics = QFontMetricsF(fonte)
+        altura_linha = metrics.lineSpacing() * escala
+        margem = metrics.height() * escala * _FATOR_MARGEM_LEGENDA
+        y = topo - margem - altura_linha * len(linhas)
+        for linha in linhas:
+            largura = metrics.horizontalAdvance(linha) * escala
+            caminho = QPainterPath()
+            caminho.addText(QPointF(0, metrics.ascent()), fonte, linha)
+            item = QGraphicsPathItem(caminho)
+            item.setPen(Qt.PenStyle.NoPen)
+            item.setBrush(QBrush(_COR_OBSERVACAO))
+            item.setScale(escala)
+            item.setPos(rect_desenho.center().x() - largura / 2, y)
+            scene.addItem(item)
+            self._itens.append(item)
+            y += altura_linha
+
+    def remover(self) -> None:
+        for item in self._itens:
+            self._scene.removeItem(item)
+
+
+class _ItensExportacao:
+    """Legenda + observação: o que entra na cena só pra exportar."""
+
+    def __init__(self, *partes) -> None:
+        self._partes = partes
+        self._itens = [item for parte in partes for item in parte._itens]
+
+    def remover(self) -> None:
+        for parte in self._partes:
+            parte.remover()
+
+
 def _rect_com_legenda(
     scene: QGraphicsScene, layout: LayoutCaixa
-) -> tuple[QRectF, _LegendaExportacao]:
+) -> tuple[QRectF, _ItensExportacao]:
     # O retângulo do desenho é o tamanho real da faca (`largura_total` ×
     # `altura_total`), NUNCA `scene.itemsBoundingRect()` — esse inclui a
     # margem das alças de seleção de todo elemento de mockup (14mm pra
@@ -221,7 +277,11 @@ def _rect_com_legenda(
     legenda = _LegendaExportacao(scene, layout.cores_legenda, rect_final)
     for item in legenda._itens:
         rect_final = rect_final.united(item.sceneBoundingRect())
-    return rect_final, legenda
+    # A observação vai acima da legenda, centralizada sobre a chapa.
+    observacao = _ObservacaoExportacao(scene, layout.observacao, rect_desenho, rect_final.top())
+    for item in observacao._itens:
+        rect_final = rect_final.united(item.sceneBoundingRect())
+    return rect_final, _ItensExportacao(legenda, observacao)
 
 
 class _SelecaoOculta:
