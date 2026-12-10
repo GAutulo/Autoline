@@ -36,6 +36,8 @@ def _copiar_cores_legenda(medidas: MedidasCaixa, layout: LayoutCaixa) -> None:
         for c in medidas.cores_legenda
         if c.nome and c.nome.strip()
     ]
+    # A observação sai junto com a legenda, no topo do arquivo exportado.
+    layout.observacao = medidas.observacao.strip()
 
 
 def _adicionar_segmentos_horizontais_com_serra(
